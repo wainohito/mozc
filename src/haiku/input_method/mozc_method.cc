@@ -14,21 +14,19 @@
 #include "haiku/input_method/mode_icon.h"
 #include "haiku/input_method/mozc_looper.h"
 
-// BInputServerMethod::SetIcon(const uchar* icon, const uint8* vectorIcon,
-// size_t vectorIconSize) of newer input_servers. It is looked up when the
+// BInputServerMethod::SetIcon(const uint8* data, size_t size), which sets a
+// vector icon, of newer input_servers (RenkuOS #679). It is looked up when the
 // add-on is loaded and is null on input_servers that do not have it, so the
 // add-on still loads there.
 #if defined(__GNUC__) && __GNUC__ >= 3
 #if __SIZEOF_SIZE_T__ == 8
-#define MOZC_SET_ICON_WITH_VECTOR "_ZN18BInputServerMethod7SetIconEPKhS1_m"
+#define MOZC_SET_VECTOR_ICON "_ZN18BInputServerMethod7SetIconEPKhm"
 #else
-#define MOZC_SET_ICON_WITH_VECTOR "_ZN18BInputServerMethod7SetIconEPKhS1_j"
+#define MOZC_SET_VECTOR_ICON "_ZN18BInputServerMethod7SetIconEPKhj"
 #endif
-extern "C" status_t MozcSetIconWithVector(BInputServerMethod* method,
-                                          const uchar* icon,
-                                          const uint8* vector_icon,
-                                          size_t vector_icon_size)
-    __asm__(MOZC_SET_ICON_WITH_VECTOR) __attribute__((weak));
+extern "C" status_t MozcSetVectorIcon(BInputServerMethod* method,
+                                      const uint8* data, size_t size)
+    __asm__(MOZC_SET_VECTOR_ICON) __attribute__((weak));
 #endif
 
 extern "C" _EXPORT BInputServerMethod* instantiate_input_method() {
@@ -62,13 +60,14 @@ class InputServerMethodHost : public MethodHost {
   }
   status_t SetIcon(const uchar* icon, const uint8* vector_icon,
                    size_t vector_icon_size) override {
-#ifdef MOZC_SET_ICON_WITH_VECTOR
-    if (MozcSetIconWithVector != nullptr && vector_icon_size > 0) {
-      return MozcSetIconWithVector(method_, icon, vector_icon,
-                                   vector_icon_size);
+    // The bitmap also removes the vector icon set before, so it goes first.
+    const status_t status = method_->SetIcon(icon);
+#ifdef MOZC_SET_VECTOR_ICON
+    if (MozcSetVectorIcon != nullptr && vector_icon_size > 0) {
+      return MozcSetVectorIcon(method_, vector_icon, vector_icon_size);
     }
 #endif
-    return method_->SetIcon(icon);
+    return status;
   }
   status_t SetMenu(const BMenu* menu, BMessenger target) override {
     return method_->SetMenu(menu, target);

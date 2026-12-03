@@ -37,15 +37,14 @@
 #include "../input_method/relay_protocol.h"
 
 
-/*!	BInputServerMethod::SetIcon(const uchar* icon, const uint8* vectorIcon,
-	size_t vectorIconSize) of newer input_servers (patches/renkuos/0003),
-	under its gcc 2 name. It is weak, so it is null in input_servers that do
-	not have it, and the add-on still loads there.
+/*!	BInputServerMethod::SetIcon(const uint8* data, size_t size), which sets
+	a vector icon, of newer input_servers (RenkuOS #679), under its gcc 2
+	name. It is weak, so it is null in input_servers that do not have it, and
+	the add-on still loads there.
 */
-extern "C" status_t SetIcon__18BInputServerMethodPCUcPCUcUl(
-	BInputServerMethod* method, const uchar* icon, const uint8* vectorIcon,
-	size_t vectorIconSize);
-#pragma weak SetIcon__18BInputServerMethodPCUcPCUcUl
+extern "C" status_t SetIcon__18BInputServerMethodPCUcUl(
+	BInputServerMethod* method, const uint8* data, size_t size);
+#pragma weak SetIcon__18BInputServerMethodPCUcUl
 
 
 // From ../input_method/messages.h, which is C++11.
@@ -242,15 +241,17 @@ RelayLooper::MessageReceived(BMessage* message)
 				|| size != kIconSize) {
 				break;
 			}
+			// The bitmap also removes the vector icon set before, so it goes
+			// first.
+			fMethod->SetIcon((const uchar*)icon);
 			const void* vectorIcon;
 			ssize_t vectorSize;
-			if (SetIcon__18BInputServerMethodPCUcPCUcUl != NULL
+			if (SetIcon__18BInputServerMethodPCUcUl != NULL
 				&& message->FindData("vector icon", B_RAW_TYPE, &vectorIcon,
 					&vectorSize) == B_OK && vectorSize > 0) {
-				SetIcon__18BInputServerMethodPCUcPCUcUl(fMethod,
-					(const uchar*)icon, (const uint8*)vectorIcon, vectorSize);
-			} else
-				fMethod->SetIcon((const uchar*)icon);
+				SetIcon__18BInputServerMethodPCUcUl(fMethod,
+					(const uint8*)vectorIcon, vectorSize);
+			}
 			break;
 		}
 

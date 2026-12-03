@@ -29,7 +29,7 @@ class MethodHost {
   // BInputServerMethod::EnqueueMessage() does.
   virtual status_t EnqueueMessage(BMessage* message) = 0;
   // A 16x16 B_CMAP8 icon, and the same icon in the flat icon format, which
-  // is only used where the input_server can take it (patches/renkuos/0003);
+  // is only used where the input_server can take it (RenkuOS #679);
   // `vector_icon` may be null.
   virtual status_t SetIcon(const uchar* icon, const uint8* vector_icon,
                            size_t vector_icon_size) = 0;

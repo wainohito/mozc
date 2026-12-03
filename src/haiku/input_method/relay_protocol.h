@@ -34,7 +34,7 @@ enum {
 	// mozc_im -> add-on: "icon" (B_RAW_TYPE, 16x16 B_CMAP8) and, optionally,
 	// "vector icon" (B_RAW_TYPE, the same icon in the flat icon format), for
 	// SetIcon(). The vector icon is used where the input_server can take one
-	// (patches/renkuos/0003).
+	// (RenkuOS #679).
 	kMozcRelaySetIcon = 'MZic',
 	// mozc_im -> add-on: "menu" (message, the archived BMenu; missing for
 	// none), "target" (messenger), for SetMenu().

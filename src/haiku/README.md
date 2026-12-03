@@ -154,9 +154,10 @@ bottom-line window and sends the result as key presses.
   `patches/renkuos/0001-...`; without it the icon shows the mode the method
   was activated in.
 * The Deskbar icon is drawn sharply at any size (a large font, a high
-  resolution screen) with `patches/renkuos/0003-...`: the method gives a
-  vector icon besides the 16x16 one. Without it the input_server only takes
-  the 16x16 icon and scales it up; the method still loads and works.
+  resolution screen) on RenkuOS builds whose input_server takes a vector
+  icon from methods (RenkuOS #679, merged on 2026-12-03); the method gives
+  one besides the 16x16 icon. Older input_servers only take the 16x16 icon
+  and scale it up; the method still loads and works.
 * The handwriting pad, the character palette and the full configuration
   dialog of other platforms are not ported; the romaji table can only be
   changed in the configuration file.
