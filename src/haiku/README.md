@@ -19,18 +19,26 @@ is under `#if defined(__HAIKU__)` / `port::IsHaiku()` in `base/` and `ipc/`.
 
 ## Installing
 
-The [release 3.35.6354-2](https://github.com/wainohito/mozc/releases/tag/renkuos-3.35.6354-2)
-has the packages and `Mozc-for-RenkuOS-3.35.6354-2.zip`, which holds them all
-with an installer. Extract the zip and double-click "インストール" (Install);
-it installs Mozc and TerminalJ+, adds qt6_base when Qt 6 is installed (or
-asks), and adds qthaikuplugins when Qt 5 is installed. From Terminal:
+The [release 3.35.6354-3](https://github.com/wainohito/mozc/releases/tag/renkuos-3.35.6354-3)
+has the packages for x86_64 and for 32-bit x86_gcc2 hybrids, and for each a
+zip that holds them all with an installer (`Mozc-for-RenkuOS-3.35.6354-3.zip`,
+`Mozc-for-RenkuOS-3.35.6354-3-x86_gcc2.zip`). Extract the zip and
+double-click "インストール" (Install); it installs Mozc and TerminalJ+, adds
+qt6_base when Qt 6 is installed (or asks), and adds qthaikuplugins when Qt 5
+is installed. From Terminal, on x86_64:
 
-    pkgman install mozc-3.35.6354-2-x86_64.hpkg terminalj_plus-1.0.0-1-x86_64.hpkg
+    pkgman install mozc-3.35.6354-3-x86_64.hpkg terminalj_plus-1.0.0-1-x86_64.hpkg
     pkgman install qt6_base-6.10.3.1-1-x86_64.hpkg                 # Qt 6 apps
     pkgman install qthaikuplugins-5.15.16.0.1-1-x86_64.hpkg        # Qt 5 apps
 
-* Over 3.35.6354-1: install the new package the same way; it updates in
-  place, no reboot needed.
+and on x86_gcc2:
+
+    pkgman install mozc-3.35.6354-3-x86_gcc2.hpkg terminalj_plus-1.0.0-2-x86_gcc2.hpkg
+    pkgman install qt6_base_x86-6.10.3.2-1-x86_gcc2.hpkg               # Qt 6 apps
+    pkgman install qthaikuplugins_x86-5.15.16.0.3-1-x86_gcc2.hpkg      # Qt 5 apps
+
+* Over an earlier 3.35.6354: install the new package the same way; it
+  updates in place, no reboot needed.
 * Over Mozc 2.x of HaikuPorts: uninstall it (`pkgman uninstall mozc`) and
   reboot first. Its input method crashes the input_server when it is
   removed, and the keyboard stays dead until a reboot. The installer stops
@@ -54,7 +62,8 @@ built RenkuOS tree (`RENKU`, default `~/renku`, with `generated/`).
 
 The unit tests that run on the host:
 
-    bazelisk test --config oss_linux //haiku/input_method:key_translator_test
+    bazelisk test --config oss_linux //haiku/input_method:key_translator_test \
+        //haiku/input_method:flat_icon_test
 
 ## 32-bit (x86_gcc2 hybrid)
 
