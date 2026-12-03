@@ -13,6 +13,8 @@
 #include <Message.h>
 #include <MessageRunner.h>
 #include <Messenger.h>
+#include <fcntl.h>
+#include <unistd.h>
 
 #include "haiku/input_method/method_host.h"
 #include "haiku/input_method/mode_icon.h"
@@ -156,6 +158,17 @@ class MozcImApplication : public BApplication {
 }  // namespace mozc
 
 int main() {
+  // The relay add-on starts this from the input_server, so it gets every
+  // descriptor of the input_server, the keyboard and mouse devices among
+  // them. They can only be opened once: held here, they kept a restarted
+  // input_server from opening them, and the keyboard stayed dead.
+  const int max_fd = getdtablesize();
+  for (int fd = STDERR_FILENO + 1; fd < max_fd; ++fd) {
+    if (fcntl(fd, F_GETFD) != -1) {
+      close(fd);
+    }
+  }
+
   mozc::haiku::MozcImApplication application;
   application.Run();
   return 0;
