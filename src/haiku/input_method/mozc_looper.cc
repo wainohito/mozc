@@ -16,7 +16,6 @@
 #include <Message.h>
 #include <MessageRunner.h>
 #include <Messenger.h>
-#include <add-ons/input_server/InputServerMethod.h>
 
 #include <memory>
 #include <mutex>
@@ -90,7 +89,7 @@ std::string SettingsPath() {
 
 }  // namespace
 
-MozcLooper::MozcLooper(BInputServerMethod* method)
+MozcLooper::MozcLooper(MethodHost* method)
     : BLooper("Mozc input method"),
       method_(method),
       candidate_window_(nullptr),
@@ -151,6 +150,9 @@ void MozcLooper::MessageReceived(BMessage* message) {
       }
       break;
     case kMsgMethodLoaded:
+      // Also sent when mozc_im gets a new relay add-on (the input_server
+      // was restarted), which knows no icon yet.
+      shown_mode_ = commands::NUM_OF_COMPOSITIONS;
       UpdateDeskbar();
       break;
     case kMsgMethodActivated:
@@ -546,7 +548,9 @@ void MozcLooper::UpdateDeskbar() {
   // Before the first activation the icon shows what typing will give.
   const CompositionMode icon_mode = active_ ? mode_ : commands::HIRAGANA;
   if (shown_mode_ != icon_mode) {
-    SetModeIcons(method_, MakeModeIcons(icon_mode));
+    const ModeIcons icons = MakeModeIcons(icon_mode);
+    method_->SetIcon(icons.bitmap.data(), icons.vector.data(),
+                     icons.vector.size());
     shown_mode_ = icon_mode;
   }
   if (!active_) {

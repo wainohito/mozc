@@ -6,7 +6,6 @@
 #include <Bitmap.h>
 #include <Font.h>
 #include <GraphicsDefs.h>
-#include <InputServerMethod.h>
 #include <InterfaceDefs.h>
 #include <Screen.h>
 #include <Shape.h>
@@ -20,23 +19,6 @@
 
 #include "haiku/input_method/flat_icon.h"
 #include "protocol/commands.pb.h"
-
-// BInputServerMethod::SetIcon(const uchar* icon, const uint8* vectorIcon,
-// size_t vectorIconSize) of newer input_servers. It is looked up when the
-// add-on is loaded and is null on input_servers that do not have it, so the
-// add-on still loads there.
-#if defined(__GNUC__) && __GNUC__ >= 3
-#if __SIZEOF_SIZE_T__ == 8
-#define MOZC_SET_ICON_WITH_VECTOR "_ZN18BInputServerMethod7SetIconEPKhS1_m"
-#else
-#define MOZC_SET_ICON_WITH_VECTOR "_ZN18BInputServerMethod7SetIconEPKhS1_j"
-#endif
-extern "C" status_t MozcSetIconWithVector(BInputServerMethod* method,
-                                          const uchar* icon,
-                                          const uint8* vector_icon,
-                                          size_t vector_icon_size)
-    __asm__(MOZC_SET_ICON_WITH_VECTOR) __attribute__((weak));
-#endif
 
 namespace mozc {
 namespace haiku {
@@ -381,16 +363,6 @@ std::vector<uint8_t> MakeVectorIcon(commands::CompositionMode mode) {
 
 ModeIcons MakeModeIcons(commands::CompositionMode mode) {
   return {MakeBitmapIcon(mode), MakeVectorIcon(mode)};
-}
-
-status_t SetModeIcons(BInputServerMethod* method, const ModeIcons& icons) {
-#ifdef MOZC_SET_ICON_WITH_VECTOR
-  if (MozcSetIconWithVector != nullptr && !icons.vector.empty()) {
-    return MozcSetIconWithVector(method, icons.bitmap.data(),
-                                 icons.vector.data(), icons.vector.size());
-  }
-#endif
-  return method->SetIcon(icons.bitmap.data());
 }
 
 }  // namespace haiku

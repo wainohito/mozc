@@ -12,8 +12,6 @@
 
 #include "protocol/commands.pb.h"
 
-class BInputServerMethod;
-
 namespace mozc {
 namespace haiku {
 
@@ -33,10 +31,6 @@ struct ModeIcons {
 
 // Must be called from a thread that may talk to the app_server.
 ModeIcons MakeModeIcons(commands::CompositionMode mode);
-
-// Gives the icons to the input_server. The vector icon is only used if the
-// input_server can take one; older ones get the 16x16 icon alone.
-status_t SetModeIcons(BInputServerMethod* method, const ModeIcons& icons);
 
 }  // namespace haiku
 }  // namespace mozc
