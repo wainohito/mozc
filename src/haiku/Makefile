@@ -246,7 +246,7 @@ tool: $(TOOL)
 
 MOZC_VERSION := $(shell sed -n 's/.*"\([0-9]*\.[0-9]*\.[0-9]*\)\.[0-9]*".*/\1/p' \
 	$(GEN_DIR)/base/version_def.h | head -1)
-PKG_VERSION := $(MOZC_VERSION)-2
+PKG_VERSION := $(MOZC_VERSION)-3
 HPKG := $(OUT)/mozc-$(PKG_VERSION)-$(PKG_ARCH).hpkg
 PKG_ROOT := $(OUT)/hpkg
 STRIP := $(CROSS)strip
@@ -296,8 +296,8 @@ QT6_BASE ?= $(OUT)/qt6_base-6.10.3.1-1-x86_64.hpkg
 QT5_PLUGINS ?= $(OUT)/qthaikuplugins-5.15.16.0.1-1-x86_64.hpkg
 BUNDLE_NAME := Mozc-for-RenkuOS-$(PKG_VERSION)
 else
-QT6_BASE ?= $(OUT)/qt6_base_x86-6.10.3.1-1-x86_gcc2.hpkg
-QT5_PLUGINS ?= $(OUT)/qthaikuplugins_x86-5.15.16.0.1-1-x86_gcc2.hpkg
+QT6_BASE ?= $(OUT)/qt6_base_x86-6.10.3.2-1-x86_gcc2.hpkg
+QT5_PLUGINS ?= $(OUT)/qthaikuplugins_x86-5.15.16.0.3-1-x86_gcc2.hpkg
 BUNDLE_NAME := Mozc-for-RenkuOS-$(PKG_VERSION)-$(PKG_ARCH)
 endif
 BUNDLE := $(OUT)/$(BUNDLE_NAME).zip
