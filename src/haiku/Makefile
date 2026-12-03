@@ -246,7 +246,7 @@ tool: $(TOOL)
 
 MOZC_VERSION := $(shell sed -n 's/.*"\([0-9]*\.[0-9]*\.[0-9]*\)\.[0-9]*".*/\1/p' \
 	$(GEN_DIR)/base/version_def.h | head -1)
-PKG_VERSION := $(MOZC_VERSION)-3
+PKG_VERSION := $(MOZC_VERSION)-4
 HPKG := $(OUT)/mozc-$(PKG_VERSION)-$(PKG_ARCH).hpkg
 PKG_ROOT := $(OUT)/hpkg
 STRIP := $(CROSS)strip
