@@ -98,8 +98,8 @@ server: $(SERVER)
 
 ADDON := $(OUT)/bin/Mozc
 INPUT_SERVER := $(REL)/servers/input/input_server
-ADDON_SOURCES := candidate_window.cc deskbar_menu.cc key_translator.cc \
-	mode_icon.cc mozc_looper.cc mozc_method.cc strings.cc
+ADDON_SOURCES := candidate_window.cc deskbar_menu.cc flat_icon.cc \
+	key_translator.cc mode_icon.cc mozc_looper.cc mozc_method.cc strings.cc
 ADDON_OBJECTS := $(patsubst %.cc,$(OBJ_DIR)/haiku/input_method/%.o,$(ADDON_SOURCES))
 
 $(OBJ_DIR)/haiku/input_method/%.o: $(HAIKU_DIR)/input_method/%.cc

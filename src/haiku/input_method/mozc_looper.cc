@@ -546,8 +546,7 @@ void MozcLooper::UpdateDeskbar() {
   // Before the first activation the icon shows what typing will give.
   const CompositionMode icon_mode = active_ ? mode_ : commands::HIRAGANA;
   if (shown_mode_ != icon_mode) {
-    const ModeIcon icon = MakeModeIcon(icon_mode);
-    method_->SetIcon(icon.data());
+    SetModeIcons(method_, MakeModeIcons(icon_mode));
     shown_mode_ = icon_mode;
   }
   if (!active_) {

@@ -1,0 +1,167 @@
+From 043725a340271a8358deceffe172f7e2d5d4cc86 Mon Sep 17 00:00:00 2001
+From: wainohito <wainohito@gmail.com>
+Date: Thu, 3 Dec 2026 20:32:24 +0900
+Subject: [PATCH] input_server: let methods give a vector icon
+
+The Deskbar draws the icon of an input method at the size of its other
+icons, which grows with the font size, but a method could only give a
+16x16 B_CMAP8 icon. On a high resolution screen it was scaled up into a
+blurred, blocky icon. The keymap method already has a vector icon, but
+the way to set one was private.
+
+Add BInputServerMethod::SetIcon(icon, vectorIcon, vectorIconSize). The
+16x16 icon stays the fallback. Both are sent in one message, so the
+Deskbar never shows the new 16x16 icon scaled up before the vector one
+arrives; SetIcon(icon) removes a vector icon set before, so a method
+that changes its icon never leaves a stale one. The new function is not
+virtual, so the ABI of existing methods does not change.
+
+_BMethodAddOn_::SetIcon() also sent the icon pointer it was given, which
+may be NULL, instead of the icon it had copied.
+
+How this was tested: built input_server from this tree and ran it on
+build 00108 in qemu, with the Mozc input method setting a vector icon
+for each input mode; with the system font at 24 the Deskbar showed sharp
+32x32 icons, where the unpatched input_server showed the scaled 16x16
+ones. Methods that only call SetIcon(icon) behave as before.
+
+Assisted-by: Claude Opus 5.5
+Signed-off-by: wainohito <wainohito@gmail.com>
+---
+ .../add-ons/input_server/InputServerMethod.h  |  3 +
+ src/servers/input/InputServer.h               |  2 +
+ src/servers/input/InputServerMethod.cpp       | 61 ++++++++++++-------
+ 3 files changed, 44 insertions(+), 22 deletions(-)
+
+diff --git a/headers/os/add-ons/input_server/InputServerMethod.h b/headers/os/add-ons/input_server/InputServerMethod.h
+index 61792b2..7fbf17e 100644
+--- a/headers/os/add-ons/input_server/InputServerMethod.h
++++ b/headers/os/add-ons/input_server/InputServerMethod.h
+@@ -27,6 +27,9 @@ public:
+ 
+ 			status_t			SetName(const char* name);
+ 			status_t			SetIcon(const uchar* icon);
++			status_t			SetIcon(const uchar* icon,
++									const uint8* vectorIcon,
++									size_t vectorIconSize);
+ 			status_t			SetMenu(const BMenu* menu,
+ 									const BMessenger target);
+ 
+diff --git a/src/servers/input/InputServer.h b/src/servers/input/InputServer.h
+index 13eba24..7f95e15 100644
+--- a/src/servers/input/InputServer.h
++++ b/src/servers/input/InputServer.h
+@@ -97,6 +97,8 @@ class _BMethodAddOn_ {
+ 
+ 		status_t SetName(const char* name);
+ 		status_t SetIcon(const uchar* icon);
++		status_t SetIcon(const uchar* icon, const uint8* vectorIcon,
++			size_t vectorIconSize);
+ 		status_t SetVectorIcon(const uint8* data, size_t size);
+ 		status_t SetMenu(const BMenu* menu, const BMessenger& messenger);
+ 		status_t MethodActivated(bool activate);
+diff --git a/src/servers/input/InputServerMethod.cpp b/src/servers/input/InputServerMethod.cpp
+index a53b59b..3c01345 100644
+--- a/src/servers/input/InputServerMethod.cpp
++++ b/src/servers/input/InputServerMethod.cpp
+@@ -101,6 +101,19 @@ BInputServerMethod::SetIcon(const uchar *icon)
+ }
+ 
+ 
++/*!	Sets the 16x16 B_CMAP8 icon together with a vector icon (flat icon
++	format), which is used instead of it wherever the icon is drawn larger
++	than 16x16, as with a large font or on a high resolution screen.
++	A NULL vector icon removes the one set before, as SetIcon(icon) does.
++*/
++status_t
++BInputServerMethod::SetIcon(const uchar* icon, const uint8* vectorIcon,
++	size_t vectorIconSize)
++{
++	return fOwner->SetIcon(icon, vectorIcon, vectorIconSize);
++}
++
++
+ /**
+  *  Method: BInputServerMethod::SetMenu()
+  *   Descr: 
+@@ -201,44 +214,41 @@ _BMethodAddOn_::SetName(const char* name)
+ 
+ status_t
+ _BMethodAddOn_::SetIcon(const uchar* icon)
+-{	
+-	CALLED();
+-
+-	if (icon != NULL)
+-		memcpy(fIcon, icon, 16*16*1);
+-	else
+-		memset(fIcon, 0x1d, 16*16*1);
+-
+-	BMessage msg(IS_UPDATE_ICON);
+-	msg.AddInt32("cookie", fCookie);
+-	msg.AddData("icon", B_RAW_TYPE, icon, 16*16*1);
+-	if (((InputServer*)be_app)->MethodReplicant())
+-		return ((InputServer*)be_app)->MethodReplicant()->SendMessage(&msg);
+-	else
+-		return B_ERROR;
++{
++	return SetIcon(icon, NULL, 0);
+ }
+ 
+ 
+ /*!	A vector icon is drawn at any size; the 16x16 icon stays as the fallback.
++	Both are sent in one message, so the Deskbar never shows a new 16x16 icon
++	scaled up before its vector icon arrives.
+ */
+ status_t
+-_BMethodAddOn_::SetVectorIcon(const uint8* data, size_t size)
++_BMethodAddOn_::SetIcon(const uchar* icon, const uint8* vectorIcon,
++	size_t vectorIconSize)
+ {
++	CALLED();
++
+ 	uint8* copy = NULL;
+-	if (data != NULL && size > 0) {
+-		copy = (uint8*)malloc(size);
++	if (vectorIcon != NULL && vectorIconSize > 0) {
++		copy = (uint8*)malloc(vectorIconSize);
+ 		if (copy == NULL)
+ 			return B_NO_MEMORY;
+-		memcpy(copy, data, size);
++		memcpy(copy, vectorIcon, vectorIconSize);
+ 	} else
+-		size = 0;
++		vectorIconSize = 0;
++
++	if (icon == NULL)
++		memset(fIcon, 0x1d, sizeof(fIcon));
++	else if (icon != fIcon)
++		memcpy(fIcon, icon, sizeof(fIcon));
+ 
+ 	free(fVectorIcon);
+ 	fVectorIcon = copy;
+-	fVectorIconSize = size;
++	fVectorIconSize = vectorIconSize;
+ 
+ 	if (((InputServer*)be_app)->MethodReplicant() == NULL)
+-		return B_OK;
++		return B_ERROR;
+ 
+ 	BMessage msg(IS_UPDATE_ICON);
+ 	msg.AddInt32("cookie", fCookie);
+@@ -251,6 +261,13 @@ _BMethodAddOn_::SetVectorIcon(const uint8* data, size_t size)
+ }
+ 
+ 
++status_t
++_BMethodAddOn_::SetVectorIcon(const uint8* data, size_t size)
++{
++	return SetIcon(fIcon, data, size);
++}
++
++
+ status_t
+ _BMethodAddOn_::SetMenu(const BMenu *menu, const BMessenger &messenger)
+ {
+-- 
+2.53.0
+
